@@ -1,0 +1,11 @@
+# Machine profiles
+
+Load a version 1 profile with `MachineProfile.load(InputStream)`. The caller owns the stream. `builtIn("extended")` and `builtIn("expanded")` load checked-in properties resources. The immutable result exports canonical assembler symbols using `symbols()` and validates a complete ROM byte array using `validateRomImage`.
+
+Each `region.DEVICE=start,end,offsetMask` describes its entire effective inclusive address window. Numbers accept decimal or Java-style hexadecimal `0x`. Regions include all aliases. The register offset is `(address - start) & offsetMask`; the mask must be contiguous low bits, and peripheral windows must contain whole register banks. VIA requires mask 15 and ACIA mask 3. RAM and ROM have no internal aliases, with a mask large enough to retain every offset. Bounds are checked before offsets are computed. An absent mapping represents open bus. RESERVED explicitly represents a bus fault window for M02.
+
+The extended profile implements the [H01 decoder decision](extended-board-decoder.md). The expanded profile has RAM through $7FDF, ACIA at $7FE0–$7FE3, a gap through $7FEF, VIA at $7FF0–$7FFF and ROM at $8000–$FFFF. Both expose NMI, reset and IRQ vector addresses, and require ROM coverage of all vector bytes and RAM coverage of zero page and stack. They initialize RAM to zero, use $FF ROM fill and open-bus reads, and connect both IRQ sources. CPU reset versus power-on effects are implemented by the later memory bus issue.
+
+The `lcd.SIGNAL=PA0` or `PB0` fields accept unique PA0–PA7/PB0–PB7 assignments. A profile must name RS, RW, E, DB4–DB7, and optionally the complete DB0–DB3 set for 8-bit mode. Built-ins use Ben Eater's original 8-bit wiring, with DB0–DB7 on PB0–PB7 and RS/RW/E on PA5/PA6/PA7. Applications can load a separate 4-bit wiring configuration. Further devices sharing those pins must resolve conflicts in the later digital wiring layer.
+
+Validation rejects unknown versions, duplicate devices, intersecting effective windows, missing devices, partial vector coverage, wrapping ranges, invalid register masks, bad fill bytes and conflicting LCD connections. Both profiles are exhaustively checked over the 16-bit space by `MachineProfileTest`. Run the root Gradle `check` to verify these tests and existing smoke tests.
